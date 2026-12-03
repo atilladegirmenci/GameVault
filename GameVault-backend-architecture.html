@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GameVault Backend Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+    body { font-family:var(--font-sans); background:var(--paper); color:var(--ink); min-height:100vh; display:flex; justify-content:center; padding:3rem 2rem; }
+    .frame { max-width:1280px; width:100%; }
+    .eyebrow { color:var(--muted); font:500 .66rem var(--font-mono); letter-spacing:.18em; text-transform:uppercase; margin-bottom:.5rem; }
+    h1 { font:400 clamp(1.7rem,2.4vw + .75rem,2.5rem)/1.1 var(--font-serif); letter-spacing:-.02em; margin-bottom:1.5rem; }
+    h2 { font:400 clamp(1.35rem,1.7vw + .6rem,1.8rem)/1.15 var(--font-serif); letter-spacing:-.01em; margin:2.5rem 0 1rem; }
+    .diagram-container { width:100%; overflow-x:auto; }
+    svg { width:100%; min-width:1280px; display:block; }
+    @media print { .diagram-container { overflow-x:visible; } svg { min-width:0; } }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <p class="eyebrow">GameVault · Backend architecture</p>
+    <h1>From authenticated request to game data</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gamevault-backend-title gamevault-backend-desc">
+        <title id="gamevault-backend-title">GameVault backend architecture</title>
+        <desc id="gamevault-backend-desc">A request flows from the frontend through the ASP.NET Core pipeline and controllers into services, which use SQL Server persistence and the IGDB catalog integration.</desc>
+        <defs>
+          <marker id="gv-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4f5d75"/></marker>
+          <marker id="gv-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#2e5aa8"/></marker>
+          <marker id="gv-accent-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#bf4520"/></marker>
+        </defs>
+        <rect width="1280" height="720" fill="#f5f5f5"/>
+
+        <!-- Trust and responsibility zones -->
+        <rect x="40" y="92" width="192" height="488" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="52" y="96" width="94" height="16" rx="2" fill="#f5f5f5"/><text x="56" y="108" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">CLIENT</text>
+        <rect x="256" y="92" width="680" height="488" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="268" y="96" width="132" height="16" rx="2" fill="#f5f5f5"/><text x="272" y="108" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">GAMEVAULT API</text>
+        <rect x="960" y="92" width="280" height="488" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="972" y="96" width="150" height="16" rx="2" fill="#f5f5f5"/><text x="976" y="108" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">DATA &amp; PROVIDERS</text>
+
+        <!-- Request and persistence flows -->
+        <path d="M200 232 H280" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#gv-arrow)"/>
+        <path d="M424 232 H464" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#gv-arrow)"/>
+        <path d="M608 232 H648" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#gv-arrow)"/>
+        <path d="M792 232 H968" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gv-arrow)"/>
+        <path d="M1088 272 V348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gv-arrow)"/>
+        <path d="M1024 428 V466" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gv-arrow)"/>
+        <path d="M720 272 V348" fill="none" stroke="#bf4520" stroke-width="1.7" marker-end="url(#gv-accent-arrow)"/>
+        <path d="M792 388 H840 V160 H968" fill="none" stroke="#2e5aa8" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#gv-link)"/>
+
+        <!-- Labels -->
+        <text x="240" y="220" fill="#4f5d75" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">HTTPS</text>
+        <text x="628" y="220" fill="#4f5d75" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">dispatch</text>
+        <text x="880" y="220" fill="#4f5d75" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">repository access</text>
+        <text x="1100" y="326" fill="#4f5d75" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">EF queries</text>
+        <text x="741" y="316" fill="#bf4520" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">catalog lookup</text>
+        <text x="904" y="152" fill="#2e5aa8" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">IGDB + OAuth</text>
+
+        <!-- Nodes -->
+        <g>
+          <rect x="72" y="192" width="128" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="84" y="218" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">Frontend</text>
+          <text x="84" y="240" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">Web client</text>
+          <text x="84" y="256" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">JWT bearer requests</text>
+        </g>
+        <g>
+          <rect x="280" y="192" width="144" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="292" y="218" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">ASP.NET Core API</text>
+          <text x="292" y="240" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">JWT authN + authZ</text>
+          <text x="292" y="256" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">CORS · rate limit · errors</text>
+        </g>
+        <g>
+          <rect x="464" y="192" width="144" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="476" y="218" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">Controllers</text>
+          <text x="476" y="240" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">Auth · Games · Reviews</text>
+          <text x="476" y="256" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">Users · UserLists</text>
+        </g>
+        <g>
+          <rect x="648" y="192" width="144" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="660" y="218" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">Domain services</text>
+          <text x="660" y="240" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">Auth · Game · Review</text>
+          <text x="660" y="256" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">User · Lists · catalog logic</text>
+        </g>
+        <g>
+          <rect x="648" y="348" width="144" height="80" rx="6" fill="#fff" stroke="#bf4520" stroke-width="1.5"/>
+          <text x="660" y="374" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IGDB integration</text>
+          <text x="660" y="396" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">IGDBApiService</text>
+          <text x="660" y="412" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">typed client · resilience</text>
+        </g>
+        <g>
+          <rect x="968" y="192" width="240" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="984" y="218" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">Repository + Unit of Work</text>
+          <text x="984" y="240" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">IUnitOfWork · repositories</text>
+          <text x="984" y="256" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">CompleteAsync → SaveChangesAsync</text>
+        </g>
+        <g>
+          <rect x="968" y="348" width="240" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="984" y="374" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">EF Core · AppDbContext</text>
+          <text x="984" y="396" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">DbSets · mappings · migrations</text>
+          <text x="984" y="412" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">SQL Server provider · timestamps</text>
+        </g>
+        <g>
+          <rect x="968" y="466" width="240" height="80" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="984" y="492" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">SQL Server</text>
+          <text x="984" y="514" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">GameVault relational data</text>
+          <text x="984" y="530" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">users · games · lists · reviews · tokens</text>
+        </g>
+        <g>
+          <rect x="968" y="128" width="240" height="56" rx="6" fill="#fff" stroke="#bfc0c0"/>
+          <text x="984" y="150" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IGDB + Twitch endpoints</text>
+          <text x="984" y="170" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">/v4/games · OAuth token</text>
+        </g>
+
+        <!-- Operational notes -->
+        <line x1="40" y1="616" x2="1240" y2="616" stroke="rgba(45,49,66,0.12)"/>
+        <circle cx="48" cy="648" r="4" fill="#bf4520"/>
+        <text x="60" y="652" fill="#4f5d75" font-size="9" font-family="'Geist',sans-serif">JWT bearer validation gates protected endpoints; selected auth and catalog routes allow anonymous access.</text>
+        <line x1="40" y1="680" x2="64" y2="680" stroke="#2e5aa8" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="72" y="684" fill="#4f5d75" font-size="9" font-family="'Geist',sans-serif">External calls use typed HttpClient; IGDB requests obtain credentials through Twitch OAuth and resilience policies.</text>
+      </svg>
+    </div>
+    <h2>Controller and service wiring</h2>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="controller-service-title controller-service-desc">
+        <title id="controller-service-title">GameVault controller and service map</title>
+        <desc id="controller-service-desc">Five GameVault controllers each inject one application service. Supporting services, their dependencies, and the active IGDB catalog binding are also shown.</desc>
+        <defs><marker id="map-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4f5d75"/></marker></defs>
+        <rect width="1440" height="900" fill="#f5f5f5"/>
+        <rect x="40" y="72" width="800" height="550" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="52" y="76" width="250" height="16" rx="2" fill="#f5f5f5"/><text x="56" y="88" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">CONTROLLER → INJECTED SERVICE</text>
+        <rect x="864" y="72" width="536" height="550" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="876" y="76" width="200" height="16" rx="2" fill="#f5f5f5"/><text x="880" y="88" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">SUPPORTING SERVICES</text>
+        <path d="M292 148 H444 M292 246 H444 M292 344 H444 M292 442 H444 M292 540 H444" stroke="#4f5d75" stroke-width="1.4" fill="none" marker-end="url(#map-arrow)"/>
+        <text x="366" y="136" fill="#4f5d75" font-size="8" text-anchor="middle" font-family="'Geist Mono',monospace">constructor injection</text>
+        <g><rect x="72" y="116" width="220" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="88" y="143" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">AuthController</text><text x="88" y="163" fill="#5a6580" font-size="9" font-family="'Geist Mono',monospace">api/auth</text></g>
+        <g><rect x="72" y="214" width="220" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="88" y="241" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">GameController</text><text x="88" y="261" fill="#5a6580" font-size="9" font-family="'Geist Mono',monospace">api/game</text></g>
+        <g><rect x="72" y="312" width="220" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="88" y="339" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">ReviewController</text><text x="88" y="359" fill="#5a6580" font-size="9" font-family="'Geist Mono',monospace">api/review</text></g>
+        <g><rect x="72" y="410" width="220" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="88" y="437" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">UserController</text><text x="88" y="457" fill="#5a6580" font-size="9" font-family="'Geist Mono',monospace">api/user</text></g>
+        <g><rect x="72" y="508" width="220" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="88" y="535" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">UserListsController</text><text x="88" y="555" fill="#5a6580" font-size="9" font-family="'Geist Mono',monospace">api/userlists</text></g>
+        <g><rect x="444" y="116" width="340" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="460" y="143" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IAuthService</text><text x="460" y="163" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">AuthService</text></g>
+        <g><rect x="444" y="214" width="340" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="460" y="241" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IGameService</text><text x="460" y="261" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">GameService</text></g>
+        <g><rect x="444" y="312" width="340" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="460" y="339" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IReviewService</text><text x="460" y="359" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">ReviewService</text></g>
+        <g><rect x="444" y="410" width="340" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="460" y="437" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IUserService</text><text x="460" y="457" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">UserService</text></g>
+        <g><rect x="444" y="508" width="340" height="64" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="460" y="535" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IUserListService</text><text x="460" y="555" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">UserListService</text></g>
+        <g><rect x="896" y="116" width="472" height="88" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="912" y="143" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IEmailService → MailKitEmailService</text><text x="912" y="165" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">SMTP delivery for verification and password reset</text><text x="912" y="184" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">Used by AuthService</text></g>
+        <g><rect x="896" y="224" width="472" height="88" rx="6" fill="#fff" stroke="#bf4520" stroke-width="1.5"/><text x="912" y="251" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">IGameCatalogService → IGDBApiService</text><text x="912" y="273" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">IGDB catalog lookup · active DI binding</text><text x="912" y="292" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">Used by GameService, ReviewService, UserListService</text></g>
+        <g><rect x="896" y="332" width="472" height="88" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="912" y="359" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">ITwitchTokenService → TwitchTokenService</text><text x="912" y="381" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">Fetches and caches OAuth client-credentials token</text><text x="912" y="400" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">Used by IGDBApiService</text></g>
+        <g><rect x="896" y="440" width="472" height="88" rx="6" fill="#fff" stroke="#bfc0c0"/><text x="912" y="467" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist',sans-serif">RawgApiService</text><text x="912" y="489" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">Also implements IGameCatalogService</text><text x="912" y="508" fill="#5a6580" font-size="8" font-family="'Geist',sans-serif">Typed HttpClient registered; not selected for IGameCatalogService</text></g>
+        <rect x="40" y="660" width="1360" height="188" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)"/>
+        <rect x="52" y="664" width="196" height="16" rx="2" fill="#f5f5f5"/><text x="56" y="676" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="1.1">SERVICE DEPENDENCIES</text>
+        <text x="72" y="710" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist',sans-serif">All five application services</text><text x="330" y="710" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">→ IUnitOfWork → repositories → AppDbContext / EF Core</text>
+        <line x1="72" y1="728" x2="1368" y2="728" stroke="rgba(45,49,66,0.12)"/>
+        <text x="72" y="758" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist',sans-serif">AuthService</text><text x="330" y="758" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">→ IEmailService</text>
+        <text x="72" y="788" fill="#2d3142" font-size="10" font-weight="600" font-family="'Geist',sans-serif">GameService · ReviewService · UserListService</text><text x="460" y="788" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace">→ IGameCatalogService (currently IGDBApiService) → ITwitchTokenService</text>
+        <text x="72" y="818" fill="#5a6580" font-size="9" font-family="'Geist',sans-serif">Source: controller constructors and DI registrations in Program.cs. RawgApiService is a typed client, but no IGameCatalogService binding selects it.</text>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>
