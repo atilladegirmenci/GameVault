@@ -56,6 +56,56 @@ public class UserListServiceTests
     }
 
     [Fact]
+    public async Task ReorderGamesAsync_WhenIdsMatchListPersistsRequestedOrder()
+    {
+        var lists = new Mock<IUserListRepository>();
+        var unitOfWork = TestDoubles.UnitOfWork(userLists: lists);
+        lists.Setup(x => x.GetByIdAsync(4)).ReturnsAsync(new UserList { Id = 4, UserId = 2 });
+        lists.Setup(x => x.GetGamesByListIdAsync(4)).ReturnsAsync(new[]
+        {
+            new UserListGame { UserListId = 4, GameId = 10 },
+            new UserListGame { UserListId = 4, GameId = 20 }
+        });
+        var service = new UserListService(unitOfWork.Object, Mock.Of<IGameCatalogService>());
+
+        await service.ReorderGamesAsync(2, 4, [20, 10]);
+
+        lists.Verify(x => x.ReorderGamesAsync(4, It.Is<IReadOnlyList<int>>(ids => ids.SequenceEqual(new[] { 20, 10 }))), Times.Once);
+        unitOfWork.Verify(x => x.CompleteAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task ReorderGamesAsync_WhenIdsDoNotExactlyMatchListRejectsRequest()
+    {
+        var lists = new Mock<IUserListRepository>();
+        lists.Setup(x => x.GetByIdAsync(4)).ReturnsAsync(new UserList { Id = 4, UserId = 2 });
+        lists.Setup(x => x.GetGamesByListIdAsync(4)).ReturnsAsync(new[]
+        {
+            new UserListGame { UserListId = 4, GameId = 10 },
+            new UserListGame { UserListId = 4, GameId = 20 }
+        });
+        var service = new UserListService(TestDoubles.UnitOfWork(userLists: lists).Object, Mock.Of<IGameCatalogService>());
+
+        await service.Invoking(x => x.ReorderGamesAsync(2, 4, [20, 99]))
+            .Should().ThrowAsync<BadRequestException>();
+
+        lists.Verify(x => x.ReorderGamesAsync(It.IsAny<int>(), It.IsAny<IReadOnlyList<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ReorderGamesAsync_WhenCallerDoesNotOwnListThrowsForbidden()
+    {
+        var lists = new Mock<IUserListRepository>();
+        lists.Setup(x => x.GetByIdAsync(4)).ReturnsAsync(new UserList { Id = 4, UserId = 8 });
+        var service = new UserListService(TestDoubles.UnitOfWork(userLists: lists).Object, Mock.Of<IGameCatalogService>());
+
+        await service.Invoking(x => x.ReorderGamesAsync(2, 4, [10]))
+            .Should().ThrowAsync<ForbiddenException>();
+
+        lists.Verify(x => x.ReorderGamesAsync(It.IsAny<int>(), It.IsAny<IReadOnlyList<int>>()), Times.Never);
+    }
+
+    [Fact]
     public async Task DeleteListAsync_WhenNotOwnedThrowsForbidden()
     {
         var lists = new Mock<IUserListRepository>();
@@ -63,5 +113,42 @@ public class UserListServiceTests
         var service = new UserListService(TestDoubles.UnitOfWork(userLists: lists).Object, Mock.Of<IGameCatalogService>());
 
         await service.Invoking(x => x.DeleteListAsync(2, 4)).Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task UpdateListAsync_WhenDefaultListRejectsRename()
+    {
+        var lists = new Mock<IUserListRepository>();
+        lists.Setup(x => x.GetByIdAsync(4)).ReturnsAsync(new UserList
+        {
+            Id = 4,
+            UserId = 2,
+            Type = UserListType.Finished,
+            ListTitle = "Finished"
+        });
+        var service = new UserListService(TestDoubles.UnitOfWork(userLists: lists).Object, Mock.Of<IGameCatalogService>());
+
+        await service.Invoking(x => x.UpdateListAsync(2, 4, new UpdateUserListRequestDto { ListTitle = "Other" }))
+            .Should().ThrowAsync<BadRequestException>();
+
+        lists.Verify(x => x.Update(It.IsAny<UserList>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteListAsync_WhenDefaultListRejectsDeletion()
+    {
+        var lists = new Mock<IUserListRepository>();
+        lists.Setup(x => x.GetByIdAsync(4)).ReturnsAsync(new UserList
+        {
+            Id = 4,
+            UserId = 2,
+            Type = UserListType.PlansToPlay,
+            ListTitle = "Plans to Play"
+        });
+        var service = new UserListService(TestDoubles.UnitOfWork(userLists: lists).Object, Mock.Of<IGameCatalogService>());
+
+        await service.Invoking(x => x.DeleteListAsync(2, 4)).Should().ThrowAsync<BadRequestException>();
+
+        lists.Verify(x => x.Delete(It.IsAny<UserList>()), Times.Never);
     }
 }

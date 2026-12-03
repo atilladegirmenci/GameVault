@@ -25,6 +25,18 @@ public class UserListsControllerTests
         ((ObjectResult)result).StatusCode.Should().Be(StatusCodes.Status201Created);
     }
 
+    [Fact]
+    public async Task ReorderGamesUsesAuthenticatedUserAndReturnsNoContent()
+    {
+        var lists = new Mock<IUserListService>();
+        var controller = new UserListsController(lists.Object) { ControllerContext = Context(4) };
+
+        var result = await controller.ReorderGames(8, new ReorderUserListGamesRequestDto { GameIds = [12, 9] });
+
+        result.Should().BeOfType<NoContentResult>();
+        lists.Verify(x => x.ReorderGamesAsync(4, 8, It.Is<IReadOnlyList<int>>(ids => ids.SequenceEqual(new[] { 12, 9 }))), Times.Once);
+    }
+
     private static ControllerContext Context(int id) =>
         new() { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(
             new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test")) } };

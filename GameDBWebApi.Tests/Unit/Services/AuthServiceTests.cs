@@ -21,6 +21,7 @@ namespace GameDBWebApi.Tests
         private readonly Mock<IUnitOfWork> _mockUnitOfWork;
         private readonly Mock<IUserRepository> _mockUserRepository;
         private readonly Mock<IAccountTokenRepository> _mockTokenRepository;
+        private readonly Mock<IUserListRepository> _mockUserListRepository;
         private readonly Mock<IEmailService> _mockEmailService;
         private readonly Mock<ILogger<AuthService>> _mockLogger;
         private readonly AuthService _authService;
@@ -31,11 +32,13 @@ namespace GameDBWebApi.Tests
             _mockUnitOfWork = new Mock<IUnitOfWork>();
             _mockUserRepository = new Mock<IUserRepository>();
             _mockTokenRepository = new Mock<IAccountTokenRepository>();
+            _mockUserListRepository = new Mock<IUserListRepository>();
             _mockEmailService = new Mock<IEmailService>();
             _mockLogger = new Mock<ILogger<AuthService>>();
 
             _mockUnitOfWork.Setup(uow => uow.Users).Returns(_mockUserRepository.Object);
             _mockUnitOfWork.Setup(uow => uow.AccountTokens).Returns(_mockTokenRepository.Object);
+            _mockUnitOfWork.Setup(uow => uow.UserLists).Returns(_mockUserListRepository.Object);
 
             var inMemorySettings = new Dictionary<string, string?>
             {
@@ -57,6 +60,31 @@ namespace GameDBWebApi.Tests
                     VerificationUrl = "https://localhost/verify",
                     VerificationTokenLifetimeMinutes = 60
                 }));
+        }
+
+        [Fact]
+        public async Task VerifyEmailAsync_CreatesDefaultLists()
+        {
+            var user = new User { Id = 7, EmailConfirmed = false };
+            var verificationToken = new AccountToken
+            {
+                UserId = user.Id,
+                User = user,
+                Purpose = AccountTokenPurpose.EmailVerification,
+                ExpiresAtUtc = DateTime.UtcNow.AddMinutes(10)
+            };
+            _mockTokenRepository.Setup(repository => repository.GetByHashAsync(
+                    It.IsAny<string>(),
+                    AccountTokenPurpose.EmailVerification,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(verificationToken);
+
+            await _authService.VerifyEmailAsync("verification-token", CancellationToken.None);
+
+            user.EmailConfirmed.Should().BeTrue();
+            verificationToken.UsedAtUtc.Should().NotBeNull();
+            _mockUserListRepository.Verify(repository => repository.EnsureDefaultListsAsync(user.Id), Times.Once);
+            _mockUnitOfWork.Verify(unitOfWork => unitOfWork.CompleteAsync(), Times.Once);
         }
 
         [Fact]
