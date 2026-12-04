@@ -79,12 +79,42 @@ namespace GameDBWebApi.Services
             };
         }
 
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetGenresAsync(CancellationToken cancellationToken) =>
+            QueryCatalogOptionsAsync("genres", cancellationToken);
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetThemesAsync(CancellationToken cancellationToken) =>
+            QueryCatalogOptionsAsync("themes", cancellationToken);
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetPlatformsAsync(CancellationToken cancellationToken) =>
+            QueryCatalogOptionsAsync("platforms", cancellationToken);
+
+        private async Task<IReadOnlyList<GameCatalogOptionDto>> QueryCatalogOptionsAsync(
+            string endpoint,
+            CancellationToken cancellationToken)
+        {
+            const int pageSize = 500;
+            var options = new List<GameCatalogOptionDto>();
+            for (var offset = 0; ; offset += pageSize)
+            {
+                var page = await QueryEndpointAsync<GameCatalogOptionDto>(
+                    endpoint,
+                    $"fields id,name; sort name asc; limit {pageSize}; offset {offset};",
+                    cancellationToken);
+                options.AddRange(page);
+                if (page.Count < pageSize)
+                {
+                    return options;
+                }
+            }
+        }
+
         public async Task<PaginatedFeedResponse> GetGamesByCatalogAsync(
             int page,
             int pageSize,
             string? keyword,
             GameFeedOrdering ordering,
             SortDirection direction,
+            GameCatalogFilter? filter,
             CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -99,6 +129,7 @@ namespace GameDBWebApi.Services
                 filters.Insert(0, $"name ~ *\"{EscapeQueryValue(keyword)}\"*");
             }
 
+            filters.AddRange(BuildCatalogFilters(filter));
             var where = $" where {string.Join(" & ", filters)};";
 
             if (ordering == GameFeedOrdering.Popular)
@@ -107,6 +138,7 @@ namespace GameDBWebApi.Services
                     page,
                     pageSize,
                     keyword,
+                    filter,
                     direction,
                     offset,
                     cancellationToken);
@@ -146,6 +178,7 @@ namespace GameDBWebApi.Services
             int page,
             int pageSize,
             string? keyword,
+            GameCatalogFilter? filter,
             SortDirection direction,
             int offset,
             CancellationToken cancellationToken)
@@ -213,7 +246,8 @@ namespace GameDBWebApi.Services
                 {
                     var games = await QueryGamesAsync(
                         $"fields id,name,cover.image_id,aggregated_rating; " +
-                        $"where id = ({string.Join(",", primitiveGameIds)}) & game_type = 0 & version_parent = null; " +
+                        $"where id = ({string.Join(",", primitiveGameIds)}) & game_type = 0 & version_parent = null" +
+                        string.Concat(BuildCatalogFilters(filter).Select(clause => $" & {clause}")) + "; " +
                         $"limit {primitiveGameIds.Count};",
                         cancellationToken);
 
@@ -258,6 +292,28 @@ namespace GameDBWebApi.Services
                 PageSize = pageSize,
                 Games = gameCards
             };
+        }
+
+        private static IEnumerable<string> BuildCatalogFilters(GameCatalogFilter? filter)
+        {
+            if (filter is null)
+            {
+                return [];
+            }
+
+            var clauses = new List<string>();
+            AddIdFilter(clauses, "genres", filter.GenreIds);
+            AddIdFilter(clauses, "themes", filter.ThemeIds);
+            AddIdFilter(clauses, "platforms", filter.PlatformIds);
+            return clauses;
+        }
+
+        private static void AddIdFilter(List<string> clauses, string field, IReadOnlyCollection<int> ids)
+        {
+            if (ids.Count > 0)
+            {
+                clauses.Add($"{field} = ({string.Join(",", ids)})");
+            }
         }
 
         private async Task<List<IGDBGameResponse>> QueryGamesAsync(

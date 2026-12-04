@@ -19,6 +19,15 @@ namespace GameDBWebApi.Services
             _logger = logger;
         }
 
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetGenresAsync(CancellationToken cancellationToken) =>
+            _catalogApiService.GetGenresAsync(cancellationToken);
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetThemesAsync(CancellationToken cancellationToken) =>
+            _catalogApiService.GetThemesAsync(cancellationToken);
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetPlatformsAsync(CancellationToken cancellationToken) =>
+            _catalogApiService.GetPlatformsAsync(cancellationToken);
+
         public async Task UpsertGameStatusAsync(
             int userId,
             UpsertGameStatusDto request,
@@ -167,6 +176,7 @@ namespace GameDBWebApi.Services
             int pageSize,
             GameFeedOrdering ordering,
             SortDirection direction,
+            GameCatalogFilter? filter,
             CancellationToken cancellationToken)
         {
             var feed = await _catalogApiService.GetGamesByCatalogAsync(
@@ -175,6 +185,7 @@ namespace GameDBWebApi.Services
                 null,
                 ordering,
                 direction,
+                filter,
                 cancellationToken);
 
             var items = feed.Games.Select(g => new GameCardDto
@@ -212,6 +223,7 @@ namespace GameDBWebApi.Services
             int page,
             int pageSize,
             string keyword,
+            GameCatalogFilter? filter,
             CancellationToken cancellationToken)
         {
             var feed = await _catalogApiService.GetGamesByCatalogAsync(
@@ -220,6 +232,7 @@ namespace GameDBWebApi.Services
                 keyword,
                 GameFeedOrdering.Newest,
                 SortDirection.Descending,
+                filter,
                 cancellationToken);
 
             if (userId.HasValue && feed.Games.Count > 0)

@@ -109,12 +109,25 @@ namespace GameDBWebApi.Services
 
         }
 
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetGenresAsync(CancellationToken cancellationToken) =>
+            Task.FromException<IReadOnlyList<GameCatalogOptionDto>>(
+                new NotSupportedException("Catalog filters are only available with the IGDB catalog provider."));
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetThemesAsync(CancellationToken cancellationToken) =>
+            Task.FromException<IReadOnlyList<GameCatalogOptionDto>>(
+                new NotSupportedException("Catalog filters are only available with the IGDB catalog provider."));
+
+        public Task<IReadOnlyList<GameCatalogOptionDto>> GetPlatformsAsync(CancellationToken cancellationToken) =>
+            Task.FromException<IReadOnlyList<GameCatalogOptionDto>>(
+                new NotSupportedException("Catalog filters are only available with the IGDB catalog provider."));
+
         public async Task<PaginatedFeedResponse> GetGamesByCatalogAsync(
             int page,
             int pageSize,
             string? keyword,
             GameFeedOrdering ordering,
             SortDirection direction,
+            GameCatalogFilter? filter,
             CancellationToken cancellationToken)
         {
             var orderingField = ordering switch

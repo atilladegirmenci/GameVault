@@ -29,6 +29,22 @@ game reviews, and the authenticated user's reviews. For example:
 
 Clients should read result entries from `items` and use the metadata for pagination.
 
+### Game catalog filters
+
+The game feed and search endpoints accept repeated IGDB catalog ID filters. The
+catalog options are available at `GET /api/game/genres`, `/api/game/themes`, and
+`/api/game/platforms` (each returns `id` and `name`). Supply one or more IDs for
+each filter; filters are combined, while multiple IDs within one filter match any
+of the selected IDs.
+
+```http
+GET /api/game/search?keyword=zelda&genreIds=12&genreIds=15&themeIds=17&platformIds=6&page=1&pageSize=10
+GET /api/game/feed?ordering=Popular&direction=Descending&platformIds=6&platformIds=48
+```
+
+All filter IDs must be positive integers. Filters work with the existing ordering
+and pagination options and are omitted to retain the unfiltered feed or search.
+
 ### 🔐 Authentication and User Management
 - User registration and login with JWT-based authentication.
 - Email verification with time-limited, single-use verification links.
