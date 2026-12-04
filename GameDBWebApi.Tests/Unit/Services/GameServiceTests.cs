@@ -132,12 +132,17 @@ public class GameServiceTests
                 new GameCardDto { CatalogId = 42, Title = "Zelda", ImageUrl = "image" }
             ]
         };
+        var filter = new GameCatalogFilter { GenreIds = [12], ThemeIds = [17], PlatformIds = [6] };
         catalog.Setup(x => x.GetGamesByCatalogAsync(
                 1,
                 10,
                 "zelda",
                 GameFeedOrdering.Newest,
                 SortDirection.Descending,
+                It.Is<GameCatalogFilter?>(actual => actual != null
+                    && actual.GenreIds.SequenceEqual(filter.GenreIds)
+                    && actual.ThemeIds.SequenceEqual(filter.ThemeIds)
+                    && actual.PlatformIds.SequenceEqual(filter.PlatformIds)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected);
         userGames.Setup(x => x.GetStatusesByCatalogIdsAsync(
@@ -158,7 +163,7 @@ public class GameServiceTests
             catalog.Object,
             TestDoubles.Logger<GameService>());
 
-        var result = await service.SearchGamesAsync(5, 1, 10, "zelda", CancellationToken.None);
+        var result = await service.SearchGamesAsync(5, 1, 10, "zelda", filter, CancellationToken.None);
 
         result.Items.Should().ContainSingle();
         result.Items[0].GameId.Should().Be(7);
