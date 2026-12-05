@@ -77,6 +77,7 @@ namespace GameDBWebApi.Controllers
             [FromQuery] int pageSize = 10,
             [FromQuery(Name = "ordering")] GameFeedOrdering ordering = GameFeedOrdering.Newest,
             [FromQuery] SortDirection direction = SortDirection.Descending,
+            [FromQuery] GameCatalogFilter? filter = null,
             CancellationToken cancellationToken = default)
         {
             int? userId = GetOptionalUserId();
@@ -84,13 +85,13 @@ namespace GameDBWebApi.Controllers
             if (pageSize < 1) pageSize = 10;
             if (pageSize > 40) pageSize = 40;
             if (page < 1) page = 1;
-
             var feed = await _gameService.GetGameFeedAsync(
                 userId,
                 page,
                 pageSize,
                 ordering,
                 direction,
+                filter,
                 cancellationToken);
 
             return Ok(feed);
@@ -103,6 +104,7 @@ namespace GameDBWebApi.Controllers
             [FromQuery] string keyword,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
+            [FromQuery] GameCatalogFilter? filter = null,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(keyword))
@@ -120,10 +122,29 @@ namespace GameDBWebApi.Controllers
                 page,
                 pageSize,
                 keyword,
+                filter,
                 cancellationToken);
 
             return Ok(searchResults);
         }
+
+        [AllowAnonymous]
+        [HttpGet("genres")]
+        [ProducesResponseType(typeof(IReadOnlyList<GameCatalogOptionDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetGenres(CancellationToken cancellationToken) =>
+            Ok(await _gameService.GetGenresAsync(cancellationToken));
+
+        [AllowAnonymous]
+        [HttpGet("themes")]
+        [ProducesResponseType(typeof(IReadOnlyList<GameCatalogOptionDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetThemes(CancellationToken cancellationToken) =>
+            Ok(await _gameService.GetThemesAsync(cancellationToken));
+
+        [AllowAnonymous]
+        [HttpGet("platforms")]
+        [ProducesResponseType(typeof(IReadOnlyList<GameCatalogOptionDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetPlatforms(CancellationToken cancellationToken) =>
+            Ok(await _gameService.GetPlatformsAsync(cancellationToken));
 
         [AllowAnonymous]
         [HttpGet("{catalogId}")]

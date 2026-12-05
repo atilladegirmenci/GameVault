@@ -15,8 +15,9 @@ public class GameServiceTests
     {
         var games = new Mock<IGameRepository>();
         var userGames = new Mock<IUserGameRepository>();
+        var userLists = new Mock<IUserListRepository>();
         var catalog = new Mock<IGameCatalogService>();
-        var unitOfWork = TestDoubles.UnitOfWork(games: games, userGames: userGames);
+        var unitOfWork = TestDoubles.UnitOfWork(games: games, userGames: userGames, userLists: userLists);
         games.Setup(x => x.GetByCatalogIdAsync(42)).ReturnsAsync((Game?)null);
         catalog.Setup(x => x.GetGameByCatalogIdAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Game { CatalogId = 42, Title = "Game", ImageUrl = "image" });
@@ -24,10 +25,11 @@ public class GameServiceTests
         userGames.Setup(x => x.GetByUserIDAndGameIdAsync(5, 7)).ReturnsAsync((UserGame?)null);
         var service = new GameService(unitOfWork.Object, catalog.Object, TestDoubles.Logger<GameService>());
 
-        await service.UpsertGameStatusAsync(5, new UpsertGameStatusDto { CatalogId = 42 }, CancellationToken.None);
+        await service.UpsertGameStatusAsync(5, new UpsertGameStatusDto { CatalogId = 42, Status = GameStatus.PlansToPlay }, CancellationToken.None);
 
         games.Verify(x => x.AddAsync(It.Is<Game>(g => g.CatalogId == 42)), Times.Once);
         userGames.Verify(x => x.AddAsync(It.Is<UserGame>(g => g.UserId == 5 && g.GameId == 7)), Times.Once);
+        userLists.Verify(x => x.SyncGameStatusListAsync(5, 7, GameStatus.PlansToPlay), Times.Once);
         unitOfWork.Verify(x => x.CompleteAsync(), Times.Exactly(2));
     }
 
@@ -36,7 +38,8 @@ public class GameServiceTests
     {
         var games = new Mock<IGameRepository>();
         var userGames = new Mock<IUserGameRepository>();
-        var unitOfWork = TestDoubles.UnitOfWork(games: games, userGames: userGames);
+        var userLists = new Mock<IUserListRepository>();
+        var unitOfWork = TestDoubles.UnitOfWork(games: games, userGames: userGames, userLists: userLists);
         var game = new Game { Id = 7, CatalogId = 42, Title = "Game", ImageUrl = "image" };
         var userGame = new UserGame { UserId = 5, GameId = 7, Game = game, Status = GameStatus.Finished };
         games.Setup(x => x.GetByCatalogIdAsync(42)).ReturnsAsync(game);
@@ -49,6 +52,7 @@ public class GameServiceTests
         await service.RemoveGameFromLibraryAsync(5, 42, CancellationToken.None);
 
         userGames.Verify(x => x.DeleteAsync(userGame), Times.Once);
+        userLists.Verify(x => x.RemoveGameFromStatusListsAsync(5, 7), Times.Once);
         unitOfWork.Verify(x => x.CompleteAsync(), Times.Once);
         games.Verify(x => x.GetByCatalogIdAsync(42), Times.Once);
     }
@@ -128,12 +132,17 @@ public class GameServiceTests
                 new GameCardDto { CatalogId = 42, Title = "Zelda", ImageUrl = "image" }
             ]
         };
+        var filter = new GameCatalogFilter { GenreIds = [12], ThemeIds = [17], PlatformIds = [6] };
         catalog.Setup(x => x.GetGamesByCatalogAsync(
                 1,
                 10,
                 "zelda",
                 GameFeedOrdering.Newest,
                 SortDirection.Descending,
+                It.Is<GameCatalogFilter?>(actual => actual != null
+                    && actual.GenreIds.SequenceEqual(filter.GenreIds)
+                    && actual.ThemeIds.SequenceEqual(filter.ThemeIds)
+                    && actual.PlatformIds.SequenceEqual(filter.PlatformIds)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected);
         userGames.Setup(x => x.GetStatusesByCatalogIdsAsync(
@@ -154,7 +163,7 @@ public class GameServiceTests
             catalog.Object,
             TestDoubles.Logger<GameService>());
 
-        var result = await service.SearchGamesAsync(5, 1, 10, "zelda", CancellationToken.None);
+        var result = await service.SearchGamesAsync(5, 1, 10, "zelda", filter, CancellationToken.None);
 
         result.Items.Should().ContainSingle();
         result.Items[0].GameId.Should().Be(7);

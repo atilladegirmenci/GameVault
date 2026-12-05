@@ -16,7 +16,7 @@ public class GameControllerTests
     public async Task SearchRejectsBlankKeyword()
     {
         var result = await new GameController(Mock.Of<IGameService>())
-            .SearchGameByTitle(" ", 1, 10, CancellationToken.None);
+            .SearchGameByTitle(" ", 1, 10, null, CancellationToken.None);
 
         result.Should().BeOfType<BadRequestObjectResult>();
     }
