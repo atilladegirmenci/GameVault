@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace GameDBWebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/users")]
     public class UserController : ControllerBase
     {
         private readonly IUserService _userService;
@@ -18,7 +18,7 @@ namespace GameDBWebApi.Controllers
         }
 
         [Authorize]
-        [HttpGet("profile")]
+        [HttpGet("me")]
         [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetProfile()
         {
@@ -29,7 +29,7 @@ namespace GameDBWebApi.Controllers
         }
 
         [Authorize]
-        [HttpPut("profile")]
+        [HttpPut("me")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateRequestDto request)
         {
@@ -40,7 +40,7 @@ namespace GameDBWebApi.Controllers
         }
 
         [Authorize]
-        [HttpDelete("profile")]
+        [HttpDelete("me")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> DeleteAccount()
         {

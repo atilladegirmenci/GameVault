@@ -11,7 +11,7 @@ using System.Security.Claims;
 namespace GameDBWebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/reviews")]
     public class ReviewController : ControllerBase
     {
         private readonly IReviewService _reviewService;
@@ -21,7 +21,7 @@ namespace GameDBWebApi.Controllers
             _reviewService = reviewService;
         }
 
-        // GET: api/review/game/3498?page=1&pageSize=10
+        // GET: api/reviews/game/3498?page=1&pageSize=10
         [AllowAnonymous]
         [HttpGet("game/{catalogId:int}")]
         [ProducesResponseType(typeof(PaginatedList<ReviewResponseDto>), StatusCodes.Status200OK)]
@@ -54,7 +54,7 @@ namespace GameDBWebApi.Controllers
             return Ok(reviews);
         }
 
-        // GET: api/review/15
+        // GET: api/reviews/15
         [AllowAnonymous]
         [HttpGet("{reviewId:int}")]
         [ProducesResponseType(typeof(ReviewResponseDto), StatusCodes.Status200OK)]
@@ -82,7 +82,7 @@ namespace GameDBWebApi.Controllers
             return Ok(review);
         }
 
-        // POST: api/review/game/3498
+        // POST: api/reviews/game/3498
         [Authorize]
         [EnableRateLimiting(RateLimitingConfiguration.ReviewCreationPolicy)]
         [HttpPost("game/{catalogId:int}")]
@@ -105,7 +105,7 @@ namespace GameDBWebApi.Controllers
                 createdReview);
         }
 
-        // GET: api/review/my-reviews?page=1&pageSize=10
+        // GET: api/reviews/my-reviews?page=1&pageSize=10
         [Authorize]
         [HttpGet("my-reviews")]
         [ProducesResponseType(typeof(PaginatedList<ReviewResponseDto>), StatusCodes.Status200OK)]
@@ -130,7 +130,7 @@ namespace GameDBWebApi.Controllers
             return Ok(reviews);
         }
 
-        // DELETE: api/review/15
+        // DELETE: api/reviews/15
         [Authorize]
         [HttpDelete("{reviewId:int}")]
         public async Task<IActionResult> DeleteReview(

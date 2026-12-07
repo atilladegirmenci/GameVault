@@ -30,20 +30,21 @@ namespace GameDBWebApi.Services
 
         public async Task UpsertGameStatusAsync(
             int userId,
+            int catalogId,
             UpsertGameStatusDto request,
             CancellationToken cancellationToken)
         {
-            var game = await _unitOfWork.Games.GetByCatalogIdAsync(request.CatalogId);
+            var game = await _unitOfWork.Games.GetByCatalogIdAsync(catalogId);
 
             if (game == null)
             {
-                _logger.LogInformation("Game with CatalogId {CatalogId} not found in local database. Fetching from IGDB and saving to db", request.CatalogId);
+                _logger.LogInformation("Game with CatalogId {CatalogId} not found in local database. Fetching from IGDB and saving to db", catalogId);
 
-                var rawGameData = await _catalogApiService.GetGameByCatalogIdAsync(request.CatalogId, cancellationToken);
+                var rawGameData = await _catalogApiService.GetGameByCatalogIdAsync(catalogId, cancellationToken);
 
                 game = new Game
                 {
-                    CatalogId = request.CatalogId,
+                    CatalogId = catalogId,
                     Title = rawGameData.Title,
                     ImageUrl = rawGameData.ImageUrl,
                     ReleaseDate = rawGameData.ReleaseDate,

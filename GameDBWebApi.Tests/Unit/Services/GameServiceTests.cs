@@ -25,7 +25,7 @@ public class GameServiceTests
         userGames.Setup(x => x.GetByUserIDAndGameIdAsync(5, 7)).ReturnsAsync((UserGame?)null);
         var service = new GameService(unitOfWork.Object, catalog.Object, TestDoubles.Logger<GameService>());
 
-        await service.UpsertGameStatusAsync(5, new UpsertGameStatusDto { CatalogId = 42, Status = GameStatus.PlansToPlay }, CancellationToken.None);
+        await service.UpsertGameStatusAsync(5, 42, new UpsertGameStatusDto { Status = GameStatus.PlansToPlay }, CancellationToken.None);
 
         games.Verify(x => x.AddAsync(It.Is<Game>(g => g.CatalogId == 42)), Times.Once);
         userGames.Verify(x => x.AddAsync(It.Is<UserGame>(g => g.UserId == 5 && g.GameId == 7)), Times.Once);

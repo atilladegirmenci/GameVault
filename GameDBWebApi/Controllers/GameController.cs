@@ -8,7 +8,7 @@ using System.Security.Claims;
 namespace GameDBWebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/games")]
     public class GameController : ControllerBase
     {
         private readonly IGameService _gameService;
@@ -19,21 +19,27 @@ namespace GameDBWebApi.Controllers
         }
 
         [Authorize]
-        [HttpPost("status")]
+        [HttpPut("{catalogId:int}/status")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateGameStatus(
+            [FromRoute] int catalogId,
             [FromBody] UpsertGameStatusDto request,
             CancellationToken cancellationToken)
         {
+            if (catalogId <= 0)
+            {
+                return BadRequest(new { message = "Catalog ID must be greater than 0." });
+            }
+
             var currentUserId = GetCurrentUserId();
 
-            await _gameService.UpsertGameStatusAsync(currentUserId, request, cancellationToken);
+            await _gameService.UpsertGameStatusAsync(currentUserId, catalogId, request, cancellationToken);
 
             return Ok(new { message = $"Game status updated successfully to '{request.Status}'" });
         }
 
         [Authorize]
-        [HttpDelete("status/{catalogId:int}")]
+        [HttpDelete("{catalogId:int}/status")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> RemoveGameFromLibrary(
@@ -98,10 +104,10 @@ namespace GameDBWebApi.Controllers
         }
 
         [AllowAnonymous]
-        [HttpGet("search")]
+        [HttpGet]
         [ProducesResponseType(typeof(PaginatedList<GameCardDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> SearchGameByTitle(
-            [FromQuery] string keyword,
+            [FromQuery(Name = "search")] string keyword,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
             [FromQuery] GameCatalogFilter? filter = null,
