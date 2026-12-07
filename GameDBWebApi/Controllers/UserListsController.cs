@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GameDBWebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/user-lists")]
     public class UserListsController : ControllerBase
     {
         private readonly IUserListService _userListService;
@@ -18,7 +18,7 @@ namespace GameDBWebApi.Controllers
             _userListService = userListService;
         }
 
-        [HttpGet("user/{userId:int}")]
+        [HttpGet("user/{userId:int}")] // The owner relationship can be moved under /users/{userId} in a later route pass.
         [AllowAnonymous]
         [ProducesResponseType(typeof(IEnumerable<UserListResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetUserLists(int userId)

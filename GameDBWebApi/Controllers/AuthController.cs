@@ -12,10 +12,10 @@ using System.Security.Claims;
 namespace GameDBWebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/auth")]
     public class AuthController : ControllerBase
     {
-        
+
         private readonly IAuthService _authService;
 
 
@@ -33,7 +33,7 @@ namespace GameDBWebApi.Controllers
             var response = await _authService.LoginAsync(request);
             return Ok(response);
         }
-        
+
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitingConfiguration.AuthRegisterPolicy)]
         [HttpPost("register")]
@@ -60,9 +60,37 @@ namespace GameDBWebApi.Controllers
 
         [AllowAnonymous]
         [HttpGet("verify-email")]
+        [Produces("text/html")]
+        public IActionResult VerifyEmail([FromQuery] string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return BadRequest(new { message = "Verification token is required." });
+            }
+
+            var encodedToken = System.Text.Encodings.Web.HtmlEncoder.Default.Encode(token);
+            var page = $"""
+                <!doctype html>
+                <html>
+                <head><meta charset="utf-8"><title>Verify email</title></head>
+                <body>
+                    <h1>Verify your email</h1>
+                    <form method="post" action="/api/auth/verify-email">
+                        <input type="hidden" name="token" value="{encodedToken}">
+                        <button type="submit">Verify email</button>
+                    </form>
+                </body>
+                </html>
+                """;
+
+            return Content(page, "text/html");
+        }
+
+        [AllowAnonymous]
+        [HttpPost("verify-email")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> VerifyEmail(
-            [FromQuery] string token,
+            [FromForm] string token,
             CancellationToken cancellationToken)
         {
             await _authService.VerifyEmailAsync(token, cancellationToken);

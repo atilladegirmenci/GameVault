@@ -6,7 +6,7 @@ using GameDBWebApi.Entites;
 
 public interface IGameService
 {
-    Task UpsertGameStatusAsync(int userİd, UpsertGameStatusDto request, CancellationToken cancellationToken);
+    Task UpsertGameStatusAsync(int userId, int catalogId, UpsertGameStatusDto request, CancellationToken cancellationToken);
     Task<GameDetailsResponseDto> GetGameDetailsAsync(int? userId, int catalogId, CancellationToken cancellationToken);
     Task<IReadOnlyList<GameCatalogOptionDto>> GetGenresAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<GameCatalogOptionDto>> GetThemesAsync(CancellationToken cancellationToken);
